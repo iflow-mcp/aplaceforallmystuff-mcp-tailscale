@@ -10,11 +10,6 @@ import {
 const TAILSCALE_API_KEY = process.env.TAILSCALE_API_KEY;
 const TAILSCALE_TAILNET = process.env.TAILSCALE_TAILNET || "-"; // "-" means current user's tailnet
 
-if (!TAILSCALE_API_KEY) {
-  console.error("Error: TAILSCALE_API_KEY environment variable is required");
-  process.exit(1);
-}
-
 interface TailscaleDevice {
   id: string;
   nodeId: string;
@@ -140,6 +135,25 @@ server.setRequestHandler(ListToolsRequestSchema, async () => {
 // Handle tool calls
 server.setRequestHandler(CallToolRequestSchema, async (request) => {
   const { name, arguments: args } = request.params;
+
+  if (!TAILSCALE_API_KEY) {
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            {
+              error: "TAILSCALE_API_KEY environment variable is required",
+              hint: "Set the TAILSCALE_API_KEY environment variable to use this tool",
+            },
+            null,
+            2
+          ),
+        },
+      ],
+      isError: true,
+    };
+  }
 
   try {
     switch (name) {
